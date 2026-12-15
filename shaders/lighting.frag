@@ -40,7 +40,7 @@ void main() {
     vec3 specular = light.specular * spec * texture(material.specular, TexCoord).rgb;
 
     vec3 result = (ambient + diffuse + specular) * texture(texture1, TexCoord).rgb;
-    /* float gamma = 2.2;
+    /* float gamma = 1.8;
     FragColor.rgb = pow(result.rgb, vec3(1.0/gamma)); */
     FragColor = vec4(result, 1.0);
 }
@@ -56,5 +56,4 @@ out vec4 FragColor;
 void main()
 {
     FragColor = texture(Texture, TexCoord);
-    FragColor = vec4(1.0, 1.0, 1.0, 1.0);
 } */

@@ -67,8 +67,11 @@ bool EngineLN::App::init()
 
     Mesh SponzaAtrium;
     SponzaAtrium.init("assets/sponza_atlas.obj", "textures/sponza_atlas_diffuse.png", "textures/sponza_lightmap.png");
+    Mesh shotgun;
+    shotgun.init("assets/c_shotgun.obj", "textures/c_shotgun.png", "textures/sponza_lightmap.png");
 
     meshes.push_back(SponzaAtrium);
+    meshes.push_back(shotgun);
 
 
 /*   collisionScene.addMesh(SponzaAtrium); */
