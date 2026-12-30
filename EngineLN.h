@@ -28,6 +28,12 @@ degreesToRadians(float);
 
 namespace EngineLN {
 
+    struct Cube
+    {
+        int height;
+        const char* faces[6];
+    };
+
     struct Vertex
     {
         glm::vec3 position;
@@ -138,35 +144,6 @@ namespace EngineLN {
         int CubeMapWidth, CubeMapHeight, CubeMapChannelCount;
     };
 
-/*     struct Item
-    {
-        std::string weapons{
-            "assets/shotgun.obj"
-        };
-        std::string name;
-        Mesh mesh;
-    }; */
-
-/*     struct Entity
-    {
-        std::string name;
-        glm::vec3 position;
-        Mesh mesh;
-    }; */
-
-/*     struct Inventory
-    {
-        std::array<Item, 4> items;
-        int activeItem = 0;
-    }; */
-
-/*     struct Capsule
-    {
-        glm::vec3 position;
-        float radius = 0.035f;
-        float height = 1.8f;
-    };
- */
     class Player
     {
     public:
@@ -210,55 +187,6 @@ namespace EngineLN {
         void applyFriction(float);
     };
 
-    class PlayerManager
-    {
-    private:
-        std::vector<Player> players;
-
-        void createPlayer(uint32_t id);
-        void removePlayer(uint32_t id);
-        Player* getPlayer(uint32_t id);
-    };
-
-    enum PacketType : uint8_t
-    {
-        PLAYER_CONNECT = 1,
-        PLAYER_POSITION = 2,
-        PLAYER_DISCONNECT = 3
-    };
-
-    #pragma pack(push, 1)
-    struct PlayerPacket
-    {
-        uint32_t id;
-        PacketType type;
-        float x, y, z, pitch, yaw;
-    };
-    #pragma pack(pop)
-
-    class Network
-    {
-    public:
-        ENetHost* host = nullptr;
-        ENetPeer* server = nullptr;
-
-        bool isServer = false;
-        uint32_t localID = 0;
-        uint32_t nextID = 2;
-
-        std::unordered_map<ENetPeer*, uint32_t> peerIDs;
-        std::unordered_map<uint32_t, glm::vec3> playerPositions;
-        std::chrono::steady_clock::time_point lastSend;
-
-        bool initClient(const char* ip);
-        bool initServer();
-
-        void update(const glm::vec3& localPosition);
-        void sendPosition(const PlayerPacket& packet);
-
-        void shutdown();
-    };
-
     class App
     {
     public:
@@ -267,14 +195,11 @@ namespace EngineLN {
         Player player;
         Skybox skybox;
 
-        // networking stuff
-        PlayerManager playerManager;
-
         std::vector<Mesh> meshes;
 
         std::string name = "EngineLN";
-        uint32_t width = 1600;
-        uint32_t height = 1200;
+        uint32_t width = 800;
+        uint32_t height = 600;
 
         bool init();
         void run();
@@ -291,8 +216,6 @@ namespace EngineLN {
 
         std::string skyboxVertexShader, skyboxFragmentShader;
         Shader skyboxShader;
-
-        Network network;
     };
 }
 

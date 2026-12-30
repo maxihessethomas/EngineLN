@@ -1,40 +1,41 @@
 cmake_minimum_required(VERSION 3.20)
-project(fps LANGUAGES C CXX)
+project(EngineLN LANGUAGES C CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(glfw3 3.3 REQUIRED)
 find_package(PkgConfig REQUIRED)
 
-add_executable(fps
+add_executable(EngineLN
     main.cpp
     EngineLN.cpp
     /usr/local/lib/glad.c
 )
 
-target_compile_features(fps PRIVATE cxx_std_20)
+target_compile_features(EngineLN PRIVATE cxx_std_20)
 
-target_include_directories(fps PRIVATE
+target_include_directories(EngineLN PRIVATE
     /opt/homebrew/include
     /usr/local/include
+    include
 )
 
-target_link_directories(fps PRIVATE
+target_link_directories(EngineLN PRIVATE
     /opt/homebrew/lib
     /usr/local/lib
 )
 
-target_link_libraries(fps PRIVATE
+target_link_libraries(EngineLN PRIVATE
     glfw
     "-framework OpenGL"
     enet
 )
 
-target_link_options(fps PRIVATE
+target_link_options(EngineLN PRIVATE
     -fsanitize=address
 )
 
-target_compile_options(fps PRIVATE
+target_compile_options(EngineLN PRIVATE
     -w
     -g
     -O0

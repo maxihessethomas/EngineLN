@@ -1,10 +1,3 @@
-#include "glm/ext/matrix_transform.hpp"
-#include <_time.h>
-#include <chrono>
-#include <complex>
-#include <cstdint>
-#include <new>
-#include <random>
 #define STB_IMAGE_IMPLEMENTATION
 
 #include "EngineLN.h"
@@ -21,6 +14,7 @@ bool EngineLN::App::init()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+    glfwWindowHint(GLFW_DECORATED, GL_FALSE);
 
     window = glfwCreateWindow(width, height, name.c_str(), nullptr, nullptr);
 
@@ -102,7 +96,6 @@ void EngineLN::App::run()
         SkyboxDraw(skyboxShader, player, skybox);
 
         keyInput(window, player, deltaTime);
-        network.update(player.position);
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
@@ -110,22 +103,11 @@ void EngineLN::App::run()
 
 void EngineLN::App::shutdown()
 {
-    network.shutdown();
 
     enet_deinitialize();
 
     glfwDestroyWindow(window);
     glfwTerminate();
-}
-
-bool EngineLN::App::startServer()
-{
-    return network.initServer();
-}
-
-bool EngineLN::App::joinServer(const char* ip)
-{
-    return network.initClient(ip);
 }
 
 void EngineLN::Mesh::init(const char* objFilePath)
@@ -341,29 +323,6 @@ void EngineLN::Mesh::draw() {
     // unbind VAO
     glBindVertexArray(0);
 }
-
-/* glm::vec3 EngineLN::Mesh::getTriangleVertices(uint32_t triangleIndex,
-    uint32_t vertexIndex
-) const
-{
-    uint32_t index = indices[triangleIndex * 3 + vertexIndex];
-
-    return vertices[index].position;
-}
-
-void EngineLN::CollisionScene::addMesh(const Mesh& mesh)
-{
-    for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3)
-    {
-        Triangle triangle;
-
-        triangle.a = mesh.vertices[mesh.indices[i]].position;
-        triangle.b = mesh.vertices[mesh.indices[i + 1]].position;
-        triangle.c = mesh.vertices[mesh.indices[i + 2]].position;
-
-        triangles.push_back(triangle);
-    }
-} */
 
 void EngineLN::Skybox::init()
 {
@@ -587,261 +546,6 @@ EngineLN::Shader::~Shader() {
     glDeleteProgram(shaderProgram);
 }
 
-void EngineLN::PlayerManager::createPlayer(uint32_t id)
-{
-    players.emplace_back();
-    players.back().id = id;
-}
-
-void EngineLN::PlayerManager::removePlayer(uint32_t id)
-{
-    players.erase(std::remove_if(players.begin(), players.end(), [id](const Player& player){
-        return player.id == id;
-    }), players.end());
-}
-
-EngineLN::Player* EngineLN::PlayerManager::getPlayer(uint32_t id)
-{
-    for (auto& player : players)
-        if (player.id == id)
-            return &player;
-
-    return nullptr;
-}
-
-bool EngineLN::Network::initClient(const char* ip)
-{
-    host = enet_host_create(nullptr, 1, 2, 0, 0);
-    if (!host) return false;
-
-    ENetAddress address{};
-    enet_address_set_host(&address, ip);
-    address.port = 7777;
-
-    server = enet_host_connect(host, &address, 2, 0);
-    if (!server) return false;
-
-    isServer = false;
-
-    return server != nullptr;
-}
-
-bool EngineLN::Network::initServer()
-{
-    ENetAddress address{};
-    address.host = ENET_HOST_ANY;
-    address.port = 7777;
-
-    host = enet_host_create(&address, 8, 2, 0, 0);
-    if (!host) return false;
-
-    isServer = true;
-    localID = 1;
-
-    return host != nullptr;
-}
-
-void EngineLN::Network::update(const glm::vec3& localPosition)
-{
-    if (!host) return;
-
-    ENetEvent event;
-
-    while (enet_host_service(host, &event, 0) > 0)
-    {
-        switch (event.type)
-        {
-            case ENET_EVENT_TYPE_CONNECT:
-            {
-                uint32_t id = nextID++;
-                peerIDs[event.peer] = id;
-
-                PlayerPacket connect{};
-                connect.type = PLAYER_CONNECT;
-                connect.id = id;
-
-                ENetPacket* ConnectPacket = enet_packet_create(
-                    &connect,
-                    sizeof(connect),
-                    ENET_PACKET_FLAG_RELIABLE
-                );
-
-                enet_peer_send(event.peer, 0, ConnectPacket);
-
-                for (const auto& [playerID, position] : playerPositions)
-                {
-                    PlayerPacket state{};
-                    state.type = PLAYER_POSITION;
-                    state.id = playerID;
-                    state.x = position.x;
-                    state.y = position.y;
-                    state.z = position.z;
-
-                    ENetPacket* PositionPacket = enet_packet_create(
-                        &state,
-                        sizeof(state),
-                        ENET_PACKET_FLAG_RELIABLE
-                    );
-
-                    enet_peer_send(event.peer, 0, PositionPacket);
-                }
-
-                break;
-            }
-
-            case ENET_EVENT_TYPE_RECEIVE:
-            {
-                if (event.packet->dataLength == sizeof(PlayerPacket))
-                {
-                    PlayerPacket packet{};
-                    memcpy(&packet, event.packet->data, sizeof(packet));
-
-                    if (isServer)
-                    {
-                        auto peer = peerIDs.find(event.peer);
-
-                        if (peer != peerIDs.end() && packet.type == PLAYER_POSITION)
-                        {
-                            packet.id = peer->second;
-
-                            playerPositions[packet.id] = {
-                                packet.x,
-                                packet.y,
-                                packet.z
-                            };
-
-                            ENetPacket* broadcast = enet_packet_create(
-                                &packet,
-                                sizeof(packet),
-                                0
-                            );
-
-                            enet_host_broadcast(host, 1, broadcast);
-                        }
-                    } else
-                    {
-                        if (packet.type == PLAYER_CONNECT)
-                        {
-                            localID = packet.id;
-                        }
-                        else if (packet.type == PLAYER_POSITION)
-                        {
-                            playerPositions[packet.id] = {
-                                packet.x,
-                                packet.y,
-                                packet.z
-                            };
-                        }
-                        else if (packet.type == PLAYER_DISCONNECT)
-                        {
-                            playerPositions.erase(packet.id);
-                        }
-                    }
-                }
-
-                enet_packet_destroy(event.packet);
-
-                break;
-            }
-
-            case ENET_EVENT_TYPE_DISCONNECT:
-            {
-                if (isServer)
-                {
-                    auto peer = peerIDs.find(event.peer);
-
-                    if (peer != peerIDs.end())
-                    {
-                        uint32_t id = peer->second;
-
-                        peerIDs.erase(peer);
-                        playerPositions.erase(id);
-
-                        PlayerPacket DisconnectPacket{};
-                        DisconnectPacket.type = PLAYER_DISCONNECT;
-                        DisconnectPacket.id = id;
-
-                        ENetPacket* packet = enet_packet_create(
-                            &DisconnectPacket,
-                            sizeof(DisconnectPacket),
-                            ENET_PACKET_FLAG_RELIABLE
-                        );
-
-                        enet_host_broadcast(host, 0, packet);
-                    }
-                } else
-                {
-                    server = nullptr;
-                    localID = 0;
-                    playerPositions.clear();
-                }
-
-                break;
-            }
-
-            default:
-                break;
-        }
-    }
-
-    auto now = std::chrono::steady_clock::now();
-
-    if (now - lastSend >= std::chrono::milliseconds(50))
-    {
-        PlayerPacket PositionPacket{};
-        PositionPacket.type = PLAYER_POSITION;
-        PositionPacket.id = localID;
-        PositionPacket.x = localPosition.x;
-        PositionPacket.y = localPosition.y;
-        PositionPacket.z = localPosition.z;
-
-        if (isServer)
-        {
-            ENetPacket* packet = enet_packet_create(
-                &PositionPacket,
-                sizeof(PositionPacket),
-                0
-            );
-
-            enet_host_broadcast(host, 1, packet);
-        } else if (server && localID != 0)
-        {
-            ENetPacket* packet = enet_packet_create(
-                &PositionPacket,
-                sizeof(PositionPacket),
-                0
-            );
-
-            enet_peer_send(server, 1, packet);
-        }
-
-        lastSend = now;
-    }
-
-    enet_host_flush(host);
-}
-
-void EngineLN::Network::sendPosition(const PlayerPacket& packet)
-{
-    if (!host || !server) return;
-
-    ENetPacket* data = enet_packet_create(&packet,
-        sizeof(PlayerPacket),
-        ENET_PACKET_FLAG_UNSEQUENCED
-    );
-
-    enet_peer_send(server, 0, data);
-}
-
-void EngineLN::Network::shutdown()
-{
-    if (host)
-        enet_host_destroy(host);
-
-    host = nullptr;
-    server = nullptr;
-}
-
 void EngineLN::Player::update(const glm::vec3& wishDirection, float deltaTime)
 {
     glm::vec3 direction = {
@@ -1062,41 +766,6 @@ void SkyboxDraw(const EngineLN::Shader& shader,
 
     glDepthFunc(GL_LESS);
 }
-
-/* void keyInput(GLFWwindow* window, EngineLN::Player& player, float deltaTime)
-{
-    glm::vec3 forward = player.camera.getForward();
-    forward.y = 0.0f;
-
-    glm::vec3 right = player.camera.getRight();
-    right.y = 0.0f;
-
-
-
-    glm::vec3 wishDirection(0.0f);
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-        wishDirection += forward;
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-        wishDirection -= forward;
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-        wishDirection += right;
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        wishDirection -= right;
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-        player.jump = true;
-    }
-
-    player.update(wishDirection, deltaTime);
-} */
 
 void keyInput(GLFWwindow* window, EngineLN::Player &player, float deltaTime)
 {
