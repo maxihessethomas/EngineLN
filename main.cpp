@@ -1,40 +1,25 @@
-#include "EngineLN.h"
+#include "src/renderer/hardware/window/GLFW/GLFW.hpp"
+#include "src/renderer/hardware/window/common/enums.h"
 
-int main(int argc, char* argv[])
+using namespace EngineLN::WINDOW::GLFW;
+
+int main()
 {
-    EngineLN::App app;
-
-    if (!app.init()) return 1;
-
-    bool success = false;
-
-/*     if (argc == 2 && std::strcmp(argv[1], "host") == 0)
+    glfw_settings settings
     {
-        success = app.startServer();
-    } else if (argc == 3 && std::strcmp(argv[1], "join") == 0)
-    {
-        success = app.joinServer(argv[2]);
-    } else
-    {
-        std::cout << "Usage:\n";
-        std::cout << "./build/fps host\n";
-        std::cout << "./build/fps join <IP>\n";
-        app.shutdown();
-        return 0;
-    }
+        .glfw_api = API::OPENGL,
+        .glfw_window_mode = WINDOWMODE::WINDOWED,
+        .glfw_windowed_width = 800,
+        .glfw_windowed_height = 600,
+        .glfw_version_major = 4,
+        .glfw_version_minor = 1
+    };
 
-    if (!success)
-    {
-        std::cout << "INFO: Networking failed";
-        app.shutdown();
-        return 1;
-    } */
-
-    app.run();
-    app.shutdown();
-
+    _init(&settings);
+    _main_loop();
     return 0;
 }
+
 
 
 /* #include <PrecompiledHeaders.h>

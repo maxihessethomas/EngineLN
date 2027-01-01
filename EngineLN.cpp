@@ -63,9 +63,16 @@ bool EngineLN::App::init()
     SponzaAtrium.init("assets/sponza_atlas.obj", "textures/sponza_atlas_diffuse.png", "textures/sponza_lightmap.png");
     Mesh shotgun;
     shotgun.init("assets/c_shotgun.obj", "textures/c_shotgun.png", "textures/sponza_lightmap.png");
+    Mesh cube;
+    cube.init("assets/cube.obj", "textures/grid.png");
 
     meshes.push_back(SponzaAtrium);
     meshes.push_back(shotgun);
+    meshes.push_back(cube);
+
+    AABB bounding_box;
+
+    findAABBVertices(bounding_box, shotgun.vertices);
 
 
 /*   collisionScene.addMesh(SponzaAtrium); */
@@ -840,3 +847,77 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos)
 }
 
 float degreesToRadians(float angle) { return angle * (M_PI / 180); }
+
+/* void findAABBVertices(EngineLN::AABB &bounding_box, std::vector<EngineLN::Vertex> vertices)
+{
+    /*
+     * 0 = [x, y, z],
+     * 1 = [x, -y, z],
+     * 2 = [x, -y, -z],
+     * 3 = [x, y, -z],
+     * 4 = [-x, y, z],
+     * 5 = [-x, -y, z],
+     * 6 = [-x, -y, -z],
+     * 7 = [-x, y, -z]
+
+    if (!vertices.empty())
+    {
+        for (auto& vertex : vertices)
+        {
+            // checking for index 0
+            if (vertex.position.x >= bounding_box.vertices[0].position.x ||
+                vertex.position.y >= bounding_box.vertices[0].position.y ||
+                vertex.position.z >= bounding_box.vertices[0].position.z)
+                bounding_box.vertices[0] = vertex;
+
+            // checking for index 1
+            if (vertex.position.x >= bounding_box.vertices[1].position.x ||
+                vertex.position.y <= bounding_box.vertices[1].position.y ||
+                vertex.position.z >= bounding_box.vertices[1].position.z)
+                bounding_box.vertices[1] = vertex;
+
+            // checking for index 2
+            if (vertex.position.x >= bounding_box.vertices[2].position.x ||
+                vertex.position.y <= bounding_box.vertices[2].position.y ||
+                vertex.position.z <= bounding_box.vertices[2].position.z)
+                bounding_box.vertices[2] = vertex;
+
+            // checking for index 3
+            if (vertex.position.x >= bounding_box.vertices[3].position.x ||
+                vertex.position.y >= bounding_box.vertices[3].position.y ||
+                vertex.position.z <= bounding_box.vertices[3].position.z)
+                bounding_box.vertices[3] = vertex;
+
+            // checking for index 4
+            if (vertex.position.x <= bounding_box.vertices[4].position.x ||
+                vertex.position.y >= bounding_box.vertices[4].position.y ||
+                vertex.position.z >= bounding_box.vertices[4].position.z)
+                bounding_box.vertices[4] = vertex;
+
+            // checking for index 5
+            if (vertex.position.x <= bounding_box.vertices[5].position.x ||
+                vertex.position.y <= bounding_box.vertices[5].position.y ||
+                vertex.position.z >= bounding_box.vertices[5].position.z)
+                bounding_box.vertices[5] = vertex;
+
+            // checking for index 6
+            if (vertex.position.x <= bounding_box.vertices[6].position.x ||
+                vertex.position.y <= bounding_box.vertices[6].position.y ||
+                vertex.position.z <= bounding_box.vertices[6].position.z)
+                bounding_box.vertices[6] = vertex;
+
+            // checking for index 7
+            if (vertex.position.x <= bounding_box.vertices[7].position.x ||
+                vertex.position.y >= bounding_box.vertices[7].position.y ||
+                vertex.position.z <= bounding_box.vertices[7].position.z)
+                bounding_box.vertices[7] = vertex;
+        }
+    }
+
+}
+*/
+
+void sentToGPU()
+{
+
+}

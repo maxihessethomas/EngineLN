@@ -41,6 +41,12 @@ namespace EngineLN {
         glm::vec3 normal;
     };
 
+    struct AABB
+    {
+        EngineLN::Vertex vertices[8];
+    };
+
+
     class Camera {
     public:
 
@@ -262,3 +268,13 @@ mouseInput(EngineLN::Camera&, double, double, float);
 
 void
 mouseCallback(GLFWwindow*, double, double);
+
+void
+findAABBVertices(EngineLN::AABB& bounding_box, std::vector<EngineLN::Vertex> vertices);
+
+
+/*
+ * Necessities:
+ * - Needs to be able to send Mesh, Skybox and Cube classes.
+ * - Adapts to diffuse, specular and normal maps
+ */

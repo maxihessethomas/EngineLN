@@ -8,7 +8,8 @@ find_package(PkgConfig REQUIRED)
 
 add_executable(EngineLN
     main.cpp
-    EngineLN.cpp
+    src/renderer/hardware/window/GLFW/GLFW.cpp
+    # EngineLN.cpp
     /usr/local/lib/glad.c
 )
 

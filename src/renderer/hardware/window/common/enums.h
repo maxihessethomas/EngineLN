@@ -13,5 +13,6 @@ enum class API
 enum class WINDOWMODE
 {
     FULLSCREEN,
-    WINDOWED
+    WINDOWED,
+    UNDEFINED
 };
